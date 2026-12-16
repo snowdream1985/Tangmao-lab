@@ -6,7 +6,7 @@ import {
   question, answer, cropLeft, cropQuestion, answerCrop, toys, gear, cost, animals, recipes, crops,
   meals, ingredients, resources, homeLimit, cans, food, foodFullness, hungry, canGoOut,
   playerRank, xpLimit, xpThresholds, xpLeft, addXp, canSkill, useSkill, skillCost, skills,
-  waterAll, hint, dailyStatus, today, rewardLimits, login
+  waterAll, hint, dailyStatus, today, login
 } from '../src/game.js'
 
 const reload = s => validate(JSON.parse(JSON.stringify(s)))
@@ -538,11 +538,11 @@ test('entering the island grants 50 coins once per local day, independent of the
   assert.equal(s.today, '2028-1-31')
 })
 
-test('the first ten completions earn 50 coins, with yarn on the fifth and tenth', () => {
+test('every correct answer earns five coins, with yarn on every fifth answer', () => {
   let s = newGame()
   assert.equal(s.level, 'mul')
   assert.deepEqual(s.daily, freshDay())
-  assert.deepEqual(dailyStatus(s), {used:0,limit:10,left:10,maximum:50,login:0,math:0,games:0,total:0,freeHint:true})
+  assert.deepEqual(dailyStatus(s), {used:0,login:0,math:0,games:0,total:0,freeHint:true})
   s.level = 'big'
   const recent = []
   for (let i = 1; i <= 12; i++) {
@@ -550,10 +550,9 @@ test('the first ten completions earn 50 coins, with yarn on the fifth and tenth'
     assert.ok(q.op === '+' || q.op === '-')
     assert.ok(q.answer <= 10000)
     if (i === 5) assert.equal(answer(s, q, q.options.find(n => n !== q.answer)), false)
-    const rewarded = i <= 10, bonus = rewarded && i % 5 === 0
-    assert.deepEqual(answer(s, q, q.answer), {bonus, coins: rewarded ? 5 : 0, rewarded})
+    assert.deepEqual(answer(s, q, q.answer), {bonus: i % 5 === 0, coins: 5, rewarded: true})
     rejected(s, () => answer(s, q, q.answer), null)
-    assert.equal(dailyStatus(s).used,Math.min(i,10))
+    assert.equal(dailyStatus(s).used, i)
     recent.unshift({a: q.a, b: q.b, op: q.op, answer: q.answer, ok: i !== 5})
     s = reload(s)
     assert.deepEqual(s.recent, recent.slice(0, 10))
@@ -561,7 +560,7 @@ test('the first ten completions earn 50 coins, with yarn on the fifth and tenth'
   assert.equal(s.total, 12)
   assert.equal(s.first, 11)
   assert.equal(s.xp,60)
-  assert.equal(s.coins, 50)
+  assert.equal(s.coins, 60)
   assert.equal(s.bag.yarn, 3)
 })
 
@@ -570,39 +569,38 @@ function solve(s) {
   return answer(s, q, q.answer)
 }
 
-test('changing difficulty and switching pets never starts another reward allowance', () => {
+test('changing difficulty and switching pets never resets unlimited rewards', () => {
   const s = newGame()
-  s.limit = 5
   const levels = ['big','mul','div','decimal','mixed']
-  for (const level of levels) {
+  for (const [i,level] of levels.entries()) {
     s.level = level
-    assert.ok(solve(s).rewarded)
+    assert.deepEqual(solve(s), {coins:5,bonus:i===levels.length-1,rewarded:true})
   }
   s.coins = animals.cat.price
   assert.ok(adopt(s,'cat'))
   const restored = reload(s)
   for (const level of levels) {
     restored.level = level
-    assert.deepEqual(solve(restored), {coins:0,bonus:false,rewarded:false})
+    assert.equal(solve(restored).coins,5)
   }
   assert.equal(restored.total,10)
   assert.equal(restored.first,10)
-  assert.equal(restored.coins,0)
-  assert.equal(restored.bag.yarn,2)
-  assert.deepEqual(dailyStatus(restored),{used:5,limit:5,left:0,maximum:50,login:0,math:50,games:0,total:50,freeHint:true})
+  assert.equal(restored.coins,25)
+  assert.equal(restored.bag.yarn,3)
+  assert.deepEqual(dailyStatus(restored),{used:10,login:0,math:50,games:0,total:50,freeHint:true})
 })
 
-test('practice after the cap keeps statistics and never accelerates crops', t => {
+test('practice after many answers keeps statistics and never accelerates crops', t => {
   const now = Date.now()
   t.mock.method(Date,'now',()=>now)
   const s = newGame()
   for (let j = 0; j < 10; j++) solve(s)
   assert.ok(garden(s,2,'corn'))
   assert.ok(garden(s,2,'water'))
-  const before = structuredClone(s)
+  const plots=structuredClone(s.plots)
   const q = question(s)
   assert.equal(answer(s,q,q.options.find(n => n !== q.answer)),false)
-  assert.deepEqual(answer(s,q,q.answer),{coins:0,bonus:false,rewarded:false})
+  assert.deepEqual(answer(s,q,q.answer),{coins:5,bonus:false,rewarded:true})
   assert.equal(s.recent[0].ok,false)
   assert.equal(s.first,10)
   assert.equal(s.total,11)
@@ -611,101 +609,62 @@ test('practice after the cap keeps statistics and never accelerates crops', t =>
   for (let j = 0; j < 5; j++) solve(s)
   assert.equal(s.first,15)
   assert.equal(s.total,16)
-  for (const key of ['coins','bag','plots','daily']) assert.deepEqual(s[key],before[key])
+  assert.equal(s.coins,50+5+25)
+  assert.equal(dailyStatus(s).used,16)
+  assert.deepEqual(s.plots,plots)
   assert.deepEqual(reload(s),s)
 })
 
-test('each question limit distributes 50 coins proportionally and awards yarn every five questions', () => {
-  for (const limit of [5, 10, 15]) {
-    const s = newGame()
-    s.limit = limit
-    for (let n=1; n<=limit; n++) {
-      const before = s.coins
-      const reward = solve(s)
-      assert.equal(s.coins, Math.floor(50*n/limit))
-      assert.deepEqual(reward,{coins:s.coins-before,bonus:n%5===0,rewarded:true})
-      assert.equal(dailyStatus(s).math, s.coins)
-    }
-    assert.deepEqual(solve(s), {coins:0,bonus:false,rewarded:false})
-    assert.equal(s.bag.yarn, 1+limit/5)
-    assert.deepEqual(reload(s), s)
+test('every correct answer awards five coins and yarn every five answers', () => {
+  const s = newGame()
+  for (let n=1; n<=20; n++) {
+    const before = s.coins
+    const reward = solve(s)
+    assert.deepEqual(reward,{coins:5,bonus:n%5===0,rewarded:true})
+    assert.equal(s.coins, before+5)
+    assert.equal(dailyStatus(s).math, 5*n)
   }
+  assert.equal(s.bag.yarn, 5)
+  assert.deepEqual(reload(s), s)
 })
 
-test('changing the daily limit retains rewards earned earlier in the day', () => {
-  let s = newGame()
-  assert.deepEqual(rewardLimits,[5,10,15])
-  for (let j = 0; j < 8; j++) solve(s)
-  s.limit = 5
-  s = reload(s)
-  assert.deepEqual(dailyStatus(s),{used:8,limit:5,left:0,maximum:50,login:0,math:40,games:0,total:40,freeHint:true})
-  assert.equal(solve(s).rewarded,false)
-  s.limit = 10
-  assert.deepEqual(dailyStatus(s),{used:8,limit:10,left:2,maximum:50,login:0,math:40,games:0,total:40,freeHint:true})
-  assert.equal(solve(s).coins,5)
-  assert.equal(solve(s).coins,5)
-  assert.equal(solve(s).rewarded,false)
-  s.limit = 15
-  assert.deepEqual(dailyStatus(s),{used:10,limit:15,left:0,maximum:50,login:0,math:50,games:0,total:50,freeHint:true})
-  for (let j = 0; j < 5; j++) solve(s)
-  assert.equal(solve(s).rewarded,false)
-  assert.equal(s.coins,50)
-  assert.equal(s.bag.yarn,3)
+test('daily earnings have no cap and accumulate across many answers', () => {
+  const s = newGame()
+  for (let j = 0; j < 40; j++) solve(s)
+  assert.equal(s.coins, 200)
+  assert.equal(s.bag.yarn, 9)
+  assert.deepEqual(dailyStatus(s),{used:40,login:0,math:200,games:0,total:200,freeHint:true})
   assert.deepEqual(reload(s),s)
 })
 
-test('switching limits midway never exceeds or loses any of the remaining coin allowance', () => {
-  for (const from of rewardLimits) for (const to of rewardLimits) {
-    for (let n=1; n<Math.min(from,to); n++) {
-      let s = newGame()
-      s.limit = from
-      for (let j=0; j<n; j++) solve(s)
-      s.limit = to
-      s = reload(s)
-      for (let j=n; j<to; j++) {
-        const before = s.coins
-        const result = solve(s)
-        assert.equal(result.coins, s.coins-before)
-        assert.equal(result.rewarded, result.coins>0)
-        assert.ok(s.coins<=50)
-      }
-      assert.equal(s.coins,50)
-      assert.equal(dailyStatus(s).left,0)
-      assert.deepEqual(reload(s),s)
-    }
-  }
-})
-
-test('local midnight resets the allowance and bonus position without a reload', t => {
+test('local midnight resets the daily earnings and bonus position without a reload', t => {
   let clock = new Date(2028,1,28,23,59,59).getTime()
   t.mock.method(Date,'now',()=>clock)
   const s = newGame()
-  s.limit = 5
   s.today = today()
   assert.equal(today(),'2028-2-28')
   for (let j = 0; j < 7; j++) solve(s)
-  assert.equal(dailyStatus(s).left,0)
+  assert.equal(dailyStatus(s).used,7)
   const pending = question(s)
   clock += 1000
   assert.equal(today(),'2028-2-29')
-  assert.deepEqual(answer(s,pending,pending.answer),{coins:10,bonus:false,rewarded:true})
-  assert.deepEqual(s.daily,{...freshDay(),count:1,math:10})
+  assert.deepEqual(answer(s,pending,pending.answer),{coins:5,bonus:false,rewarded:true})
+  assert.deepEqual(s.daily,{...freshDay(),count:1,math:5})
   assert.equal(s.today,'2028-2-28', 'gift history stays separate')
-  for (let j=0; j<3; j++) assert.equal(solve(s).coins,10)
+  for (let j=0; j<3; j++) assert.equal(solve(s).coins,5)
   assert.equal(solve(s).bonus,true)
   assert.equal(s.total,12)
-  assert.equal(s.coins,100)
+  assert.equal(s.coins,60)
   clock += 24*60*60*1000
-  assert.deepEqual(dailyStatus(reload(s)),{used:0,limit:5,left:5,maximum:50,login:0,math:0,games:0,total:0,freeHint:true})
+  assert.deepEqual(dailyStatus(reload(s)),{used:0,login:0,math:0,games:0,total:0,freeHint:true})
 })
 
-test('older saves gain a fresh allowance and retain all unrelated progress', () => {
+test('older saves gain fresh daily earnings and retain all unrelated progress', () => {
   const s = newGame()
   solve(s)
   delete s.daily
-  delete s.limit
   const restored = reload(s)
-  assert.deepEqual(restored,{...s,limit:10,daily:freshDay()})
+  assert.deepEqual(restored,{...s,daily:freshDay()})
   solve(restored)
   assert.deepEqual(reload(restored),restored)
 })
@@ -715,7 +674,6 @@ test('legacy daily counters retain the wallet and credit prior 3 and 5 coin paym
     const s = newGame()
     s.coins = 1234
     s.total = count
-    s.limit = 15
     s.daily = {date:today(),count}
     const restored = reload(s)
     assert.equal(restored.coins,1234)
@@ -723,7 +681,8 @@ test('legacy daily counters retain the wallet and credit prior 3 and 5 coin paym
     assert.deepEqual(reload(restored),restored)
     assert.equal(login(restored),50)
     for (let i=0;i<16;i++) solve(restored)
-    assert.equal(restored.coins,1234+50+50-math)
+    assert.equal(restored.coins,1234+50+16*5)
+    assert.equal(restored.daily.math,math+16*5)
   }
 })
 
@@ -741,22 +700,19 @@ test('daily saves from before paid hints retain all earnings and gain the free h
 
 test('invalid reward settings and malformed daily counters are rejected on import', () => {
   const s = newGame()
-  for (const limit of [null,0,1,6,11,16,10.5,'10',false]) {
-    assert.throws(()=>validate({...s,limit}))
-  }
   for (const daily of [null, 'today', [], {}, {date:today()}, {count:0}, {date:today(),count:1}]) {
     assert.throws(()=>validate({...s,daily}))
   }
   for (const date of [0,'','2026-13-1','2026-2-29','2026-4-31','2026-11-0','1/1/2026']) {
     assert.throws(()=>validate({...s,daily:{date,count:0}}))
   }
-  for (const count of [-1,2.5,'3',null,16,NaN,Infinity]) {
+  for (const count of [-1,2.5,'3',null,21,NaN,Infinity]) {
     assert.throws(()=>validate({...s,total:20,daily:{date:today(),count}}))
   }
   for (const [key,values] of Object.entries({
     login:[-1,1,25,51,true,'50',null,undefined],
-    games:[-10,1,45,60,'10',null,undefined],
-    math:[-1,0,1.5,51,'5',null,undefined]
+    games:[-10,1,45,'10',null,undefined],
+    math:[-1,0,1.5,'5',null,undefined,NaN,Infinity]
   })) {
     for (const value of values) {
       const daily={...freshDay(),count:1,math:5,[key]:value}
@@ -1144,11 +1100,10 @@ test('dry, empty, ripe, replaced and already accelerated plots reject stale gard
   assert.equal(cropLeft(s),4)
 })
 
-test('five garden solves are independent of regular rewards and refresh at local midnight', t => {
+test('five garden solves are independent of the crop limit and refresh at local midnight', t => {
   let now=new Date(2028,1,28,23,59,59).getTime()
   t.mock.method(Date,'now',()=>now)
   let s=growingGarden()
-  s.limit=5
   for(let j=0;j<5;j++) solve(s)
   const before=structuredClone(s)
   for (const i of [0,0,1,1]) {
@@ -1176,7 +1131,7 @@ test('five garden solves are independent of regular rewards and refresh at local
   assert.equal(s.total,11)
   assert.equal(s.recent.length,10)
   assert.deepEqual(s.cropDay,{date:'2028-2-29',count:1})
-  assert.equal(dailyStatus(s).left,5)
+  assert.equal(dailyStatus(s).used,0)
   assert.deepEqual(reload(s),s)
 })
 

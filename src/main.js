@@ -31,7 +31,7 @@ import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} fro
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
 import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,rewardLimits} from './game.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -180,9 +180,6 @@ function commit(prelude){
     })
   }
 }
-function rewardSpeech(line){
-  return q.done&&q.reward?.rewarded&&!dailyStatus(s).left?[line,'算术金币领完啦，明天再来吧！']:line
-}
 function show(pageName='',section='',speak=true){
   nightSignal()
   gestures.cancel()
@@ -306,7 +303,7 @@ function show(pageName='',section='',speak=true){
     action.innerHTML=result.html
     const next=action.querySelector('[data-act="next"]')
     if(next){next.disabled=true;setTimeout(()=>{next.disabled=false},1250)}
-    read=rewardSpeech(result.read)
+    read=result.read
     if(speak)say(read)
     return
   }
@@ -323,7 +320,7 @@ function show(pageName='',section='',speak=true){
   if(page==='math'&&(!q||current!=='math'))q=question(s)
   const view=['exchange','mushrooms','mushroomResult'].includes(page)
     ?grovePanel(s,page,page==='mushroomResult'?groveResult:null,night):makePanel(s,page,sub,q,which)
-  read=page==='math'?rewardSpeech(view.read):view.read
+  read=view.read
   dialog.innerHTML=view.html
   // An accidental second tap must not confirm a purchase, redemption or start.
   const confirm=dialog.querySelector('[data-act^="buy:"],[data-act="playPool"],[data-act="startGrove"],[data-act="redeem"],[data-act="sail"],[data-act="orderShip"],[data-act="payShip"]')
@@ -357,10 +354,7 @@ function checkCropTime(){
   return false
 }
 function notEnough(){
-  const day=dailyStatus(s)
-  if(day.left)message('金币不够，去答题吧','math',2230,'点金币宝箱，先去赚点金币吧。')
-  else if(day.games<50)message('去玩小游戏赚金币吧','duck',2400,'金币还不够，慢慢攒起来吧！')
-  else message('金币还不够，明天再来领吧','gift',3100,'金币还不够，慢慢攒起来吧！')
+  message('金币不够，去答题吧','math',2230,'点金币宝箱，先去赚点金币吧。')
   play('retry')
 }
 function onTap(act,e){
@@ -386,7 +380,7 @@ function onTap(act,e){
     return
   }
   if(page||world.playing||opening)return
-  if(act==='girl'){world.celebrate();play('jump');say(dailyStatus(s).left?'你好呀！点宝箱，一起来赚金币吧。':'点地图，选择你想去的地方。');return}
+  if(act==='girl'){world.celebrate();play('jump');say('你好呀！点宝箱，一起来赚金币吧。');return}
   if(act==='walk'){going=false;toDoor='';play('tap');return}
   run(act)
 }
@@ -937,7 +931,6 @@ function run(value,confirmed=false){
     case 'go':travel(k);break
     case 'mist':if(!page)show('far','outside');break
     case 'skill':say(skillSpeech[Number(k)]);break
-    case 'limit':if(rewardLimits.includes(Number(k))){s.limit=Number(k);notifyChanged('每天 '+k+' 题有奖','gift')}break
     case 'waterAll':{
       const count=waterAll(s)
       if(count)watered()

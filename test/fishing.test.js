@@ -60,7 +60,6 @@ test('five selections are shared by all pets, survive reloads and include both h
 
 test('ordinary questions and crop quizzes never spend casts, paid catches share quiz bonuses and free catches still grant fish',()=>{
   const s=newGame()
-  s.limit=5
   for(let i=0;i<4;i++)solve(s)
   assert.ok(garden(s,2,'corn'))
   assert.ok(garden(s,2,'water'))
@@ -68,13 +67,13 @@ test('ordinary questions and crop quizzes never spend casts, paid catches share 
   assert.equal(answerFishing(s,crop,crop.answer),null)
   assert.ok(answerCrop(s,crop,crop.answer))
   assert.equal(fishingLeft(s),5)
-  assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:true,coins:10,bonus:true})
+  assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:true,coins:5,bonus:true})
   assert.equal(s.bag.yarn,2)
-  assert.equal(dailyStatus(s).left,0)
+  assert.equal(dailyStatus(s).used,5)
   for(let i=0;i<4;i++){
-    assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:false,coins:0,bonus:false})
+    assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:true,coins:5,bonus:false})
   }
-  assert.equal(s.coins,50)
+  assert.equal(s.coins,45)
   assert.equal(s.bag.fish,5)
   assert.equal(s.bag.yarn,2)
   assert.equal(s.total,10)
