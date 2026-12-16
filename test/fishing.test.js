@@ -7,6 +7,7 @@ import {
 
 const reload=s=>validate(JSON.parse(JSON.stringify(s)))
 const wrong=q=>q.options.find(n=>n!==q.answer)
+const lastOf=q=>q.prompt!==undefined?{prompt:q.prompt}:q.c===undefined?{a:q.a,op:q.op,b:q.b}:{a:q.a,op:q.op,b:q.b,c:q.c,op2:q.op2}
 function solve(s,submit=answer){
   const q=question(s)
   return submit(s,q,q.answer)
@@ -22,7 +23,7 @@ test('a miss spends one cast, closes that question and records a mistake without
   assert.equal(s.first,0)
   assert.equal(s.xp,0)
   assert.equal(fishingLeft(s),4)
-  assert.deepEqual(s.last,{a:q.a,op:q.op,b:q.b})
+  assert.deepEqual(s.last,lastOf(q))
   assert.deepEqual(s.recent,[{...s.last,answer:q.answer,ok:false,miss:true}])
   for(const key of ['coins','daily','cropDay','bag','friends'])assert.deepEqual(s[key],before[key])
   const settled=reload(s)

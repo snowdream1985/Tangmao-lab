@@ -12,6 +12,9 @@ import {
 const reload = s => validate(JSON.parse(JSON.stringify(s)))
 const hour = 3600000
 const freshDay = () => ({date:today(),count:0,login:0,math:0,games:0,freeHint:true})
+const lastOf = q => q.prompt !== undefined
+  ? {prompt: q.prompt}
+  : q.c === undefined ? {a:q.a,b:q.b,op:q.op} : {a:q.a,b:q.b,op:q.op,c:q.c,op2:q.op2}
 
 function rejected(s, action, expected = false) {
   const before = structuredClone(s)
@@ -511,7 +514,7 @@ test('wrong answers can be retried without losing progress or collecting twice',
   assert.equal(s.total, 1)
   assert.equal(s.xp,5)
   assert.equal(s.coins, 5)
-  assert.deepEqual(s.last, {a: q.a, b: q.b, op: q.op})
+  assert.deepEqual(s.last, lastOf(q))
   assert.deepEqual(s.recent, [{...s.last, answer: q.answer, ok: false}])
   rejected(s, () => answer(s, q, q.answer), null)
   assert.deepEqual(reload(s), s)
@@ -540,20 +543,18 @@ test('entering the island grants 50 coins once per local day, independent of the
 
 test('every correct answer earns five coins, with yarn on every fifth answer', () => {
   let s = newGame()
-  assert.equal(s.level, 'mul')
+  assert.equal(s.level, 'g4a')
   assert.deepEqual(s.daily, freshDay())
   assert.deepEqual(dailyStatus(s), {used:0,login:0,math:0,games:0,total:0,freeHint:true})
-  s.level = 'big'
   const recent = []
   for (let i = 1; i <= 12; i++) {
     const q = question(s)
-    assert.ok(q.op === '+' || q.op === '-')
-    assert.ok(q.answer <= 10000)
+    if (q.prompt === undefined) assert.ok(['+','-','×','÷'].includes(q.op))
     if (i === 5) assert.equal(answer(s, q, q.options.find(n => n !== q.answer)), false)
     assert.deepEqual(answer(s, q, q.answer), {bonus: i % 5 === 0, coins: 5, rewarded: true})
     rejected(s, () => answer(s, q, q.answer), null)
     assert.equal(dailyStatus(s).used, i)
-    recent.unshift({a: q.a, b: q.b, op: q.op, answer: q.answer, ok: i !== 5})
+    recent.unshift({...lastOf(q), answer: q.answer, ok: i !== 5})
     s = reload(s)
     assert.deepEqual(s.recent, recent.slice(0, 10))
   }
@@ -571,10 +572,10 @@ function solve(s) {
 
 test('changing difficulty and switching pets never resets unlimited rewards', () => {
   const s = newGame()
-  const levels = ['big','mul','div','decimal','mixed']
+  const levels = ['g1a','g1b','g2a','g2b','g3a','g3b','g4a']
   for (const [i,level] of levels.entries()) {
     s.level = level
-    assert.deepEqual(solve(s), {coins:5,bonus:i===levels.length-1,rewarded:true})
+    assert.deepEqual(solve(s), {coins:5,bonus:i===4,rewarded:true})
   }
   s.coins = animals.cat.price
   assert.ok(adopt(s,'cat'))
@@ -583,11 +584,11 @@ test('changing difficulty and switching pets never resets unlimited rewards', ()
     restored.level = level
     assert.equal(solve(restored).coins,5)
   }
-  assert.equal(restored.total,10)
-  assert.equal(restored.first,10)
-  assert.equal(restored.coins,25)
+  assert.equal(restored.total,14)
+  assert.equal(restored.first,14)
+  assert.equal(restored.coins,35)
   assert.equal(restored.bag.yarn,3)
-  assert.deepEqual(dailyStatus(restored),{used:10,login:0,math:50,games:0,total:50,freeHint:true})
+  assert.deepEqual(dailyStatus(restored),{used:14,login:0,math:70,games:0,total:70,freeHint:true})
 })
 
 test('practice after many answers keeps statistics and never accelerates crops', t => {
@@ -724,30 +725,29 @@ test('invalid reward settings and malformed daily counters are rejected on impor
 
 test('switching to an easier level keeps previously completed harder problems', () => {
   const s = newGame()
-  s.level = 'mul'
+  s.level = 'g4a'
   const q = {a: 236, b: 47, op: '×', answer: 11092, options: [11092, 11093, 11102], tried: [], done: false}
   assert.ok(answer(s, q, 11092))
-  s.level = 'big'
+  s.level = 'g1a'
   const restored = reload(s)
   assert.equal(restored.recent[0].answer, 11092)
   const next = question(restored)
-  assert.ok(next.op === '+' || next.op === '-')
-  assert.ok(next.answer <= 10000)
+  assert.ok(next.prompt !== undefined || ['+','-','×','÷'].includes(next.op))
 })
 
-test('old difficulty keys move onto the grade-4 curriculum', () => {
-  for (const [old, next] of Object.entries({plus:'big','10':'big','20':'big','50':'mul','100':'mul'})) {
+test('old difficulty keys move onto the grade 1–4 curriculum', () => {
+  for (const old of ['plus','10','20','50','100','big','mul','div','decimal','mixed']) {
     const s = newGame()
     s.level = old
-    s.rangeVersion = 2
+    s.rangeVersion = 3
     const restored = reload(s)
-    assert.equal(restored.level, next)
-    assert.equal(restored.rangeVersion, 3)
+    assert.equal(restored.level, 'g4a')
+    assert.equal(restored.rangeVersion, 4)
   }
 })
 
-test('every grade-4 level records a replayable question through a save round trip', () => {
-  for (const level of ['big', 'mul', 'div', 'decimal', 'mixed']) {
+test('every semester level records a replayable question through a save round trip', () => {
+  for (const level of ['g1a','g1b','g2a','g2b','g3a','g3b','g4a']) {
     const s = newGame()
     s.level = level
     const q = question(s)
@@ -1036,13 +1036,13 @@ test('one correct garden answer saves exactly an hour on one plot and records th
   let now=Date.now()
   t.mock.method(Date,'now',()=>now)
   const s=growingGarden()
-  s.level='big'
+  s.level='g1a'
   const before=structuredClone(s)
   const q=cropQuestion(s,1)
   assert.equal(q.plot,1)
   assert.equal(q.crop,'berry')
   assert.equal(q.cropEnd,now+2*hour)
-  assert.ok(q.op==='+'||q.op==='-')
+  assert.ok(q.prompt!==undefined||['+','-'].includes(q.op))
   rejected(s,()=>answer(s,q,q.answer),null)
   rejected(s,()=>answerCrop(s,q,-1),null)
   const wrong=q.options.find(n=>n!==q.answer)
@@ -1062,7 +1062,7 @@ test('one correct garden answer saves exactly an hour on one plot and records th
   assert.equal(s.total,1)
   assert.equal(s.first,0)
   assert.equal(s.xp,5)
-  assert.deepEqual(s.last,{a:q.a,b:q.b,op:q.op})
+  assert.deepEqual(s.last,lastOf(q))
   assert.deepEqual(s.recent,[{...s.last,answer:q.answer,ok:false}])
   for (const key of ['coins','daily','bag','friends','harvestToday']) assert.deepEqual(s[key],before[key])
   const next=cropQuestion(s,1)

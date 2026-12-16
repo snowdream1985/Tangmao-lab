@@ -941,7 +941,7 @@ function run(value,confirmed=false){
       const n=hint(s,q)
       if(n==null)break
       commit()
-      const el=game.querySelector('[data-act="answer:'+n+'"]')
+      const el=game.querySelector('[data-act="answer:'+encodeURIComponent(String(n))+'"]')
       if(el){el.classList.add('ruled-out');el.disabled=true}
       game.querySelector('[data-act="hint"]')?.remove()
       say('这个不对，再看看另外两个吧。')
@@ -1005,8 +1005,10 @@ function run(value,confirmed=false){
     case 'answer':{
       if(!['math','fishing','cropQuiz'].includes(page)||!q)break
       if(checkCropTime())break
+      const value=q.options.find(n=>String(n)===decodeURIComponent(k))
+      if(value===undefined)break
       const answerFn=page==='cropQuiz'?answerCrop:page==='fishing'?answerFishing:answer
-      const result=answerFn(s,q,Number(k))
+      const result=answerFn(s,q,value)
       if(result===null)break
       if(result){
         q.reward=result

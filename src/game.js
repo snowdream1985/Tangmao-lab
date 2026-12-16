@@ -64,7 +64,7 @@ export const cost={
   dogCan:10,catCan:10,bunnyCan:10,foxCan:12,parrotCan:12,penguinCan:12,
   ball:260,duck:280,frisbee:300,scarf:950,flower:975,bow:1000,cape:1025,bee:1050
 }
-export const levels={big:'万以内加减',mul:'三位数乘两位数',div:'两位数除法',decimal:'小数加减',mixed:'四则混合'}
+export const levels={g1a:'一年级上',g1b:'一年级下',g2a:'二年级上',g2b:'二年级下',g3a:'三年级上',g3b:'三年级下',g4a:'四年级上'}
 export const levelKeys=Object.keys(levels)
 export const poolHintPrice=50
 export const invitationCost=10
@@ -125,7 +125,7 @@ export function useSkill(s,id,now=Date.now()){
 function member(id){return {name:animals[id].name,affection:25,fullness:80,moodUntil:Date.now()+fullMoodTime,outfit:'none',fed:0,played:0}}
 export function newGame(){
   return {
-    profile:null,version:1,rangeVersion:3,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'mul',coins:0,
+    profile:null,version:1,rangeVersion:4,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'g4a',coins:0,
     xp:0,xpDay:{date:today(),count:0},
     daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
@@ -159,18 +159,22 @@ function validDaily(daily,total){
 }
 export function validate(state){
   const has=(dict,k)=>typeof k==='string'&&Object.hasOwn(dict,k)
-  // Older saves used the 10/20/50/100 difficulty keys. Move them onto the
-  // grade-4 curriculum before the level is checked.
-  if(state&&state.version===1&&state.rangeVersion!==3){
-    const legacy={plus:'big','10':'big','20':'big','50':'mul','100':'mul'}
+  // Older saves used the five grade-4 topic keys or the original 10/20/50/100
+  // keys. Move them onto the grade 1–4 semester curriculum.
+  if(state&&state.version===1&&state.rangeVersion!==4){
+    const legacy={plus:'g4a','10':'g4a','20':'g4a','50':'g4a','100':'g4a',big:'g4a',mul:'g4a',div:'g4a',decimal:'g4a',mixed:'g4a'}
     if(Object.hasOwn(legacy,state.level))state.level=legacy[state.level]
-    state.rangeVersion=3
+    state.rangeVersion=4
   }
   const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000000&&
     Math.abs(v*100-Math.round(v*100))<1e-6
-  const expression=q=>!!q&&operators.includes(q.op)&&number(q.a)&&number(q.b)&&
-    (q.c===undefined||operators.includes(q.op2)&&number(q.c))
-  const record=q=>expression(q)&&number(q.answer)&&q.answer===valueOf(q)
+  const expression=q=>!!q&&(typeof q.prompt==='string'
+    ? q.prompt.trim().length>0&&q.prompt.length<=300
+    : operators.includes(q.op)&&number(q.a)&&number(q.b)&&
+      (q.c===undefined||operators.includes(q.op2)&&number(q.c)))
+  const record=q=>typeof q?.prompt==='string'
+    ? expression(q)&&(typeof q.answer==='string'||number(q.answer))&&String(q.answer).trim().length>0
+    : expression(q)&&number(q.answer)&&q.answer===valueOf(q)
   if(!state||state.version!==1||!has(levels,state.level)||!has(animals,state.active)||
     typeof state.sound!=='boolean'||typeof state.music!=='boolean'||typeof state.today!=='string'||
     !['coins','total','first','harvests','rounds'].every(k=>int(state[k]))||
@@ -626,7 +630,7 @@ function recordAnswer(s,q,n,singleTry=false){
   q.done=true;s.total++
   const ok=!q.tried.length
   if(ok)s.first++
-  s.last=q.c===undefined?{a:q.a,b:q.b,op:q.op}:{a:q.a,b:q.b,op:q.op,c:q.c,op2:q.op2}
+  s.last=q.prompt!==undefined?{prompt:q.prompt}:q.c===undefined?{a:q.a,b:q.b,op:q.op}:{a:q.a,b:q.b,op:q.op,c:q.c,op2:q.op2}
   const record={...s.last,answer:q.answer,ok}
   if(miss)record.miss=true
   else addXp(s,5)
