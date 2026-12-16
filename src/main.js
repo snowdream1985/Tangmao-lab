@@ -31,7 +31,7 @@ import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} fro
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
 import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp} from './game.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -798,10 +798,6 @@ function run(value,confirmed=false){
     action.querySelector('.stair-lock')?.animate([{background:'#ffe78800'},{background:'#ffe78859',boxShadow:'0 0 0 4px #ffe78a'},{background:'#ffe78800'}],{duration:810})
     return
   }
-  if(act==='fishing'&&!fishingLeft(s)){
-    message('今天钓满 5 次啦','fish',2500,'今天已经钓了五次鱼，明天再来吧！')
-    return
-  }
   if(!confirmed){
     const prompt=confirmation(s,act,k,page)
     if(prompt){
@@ -1029,7 +1025,7 @@ function run(value,confirmed=false){
       break
     }
     case 'next':
-      if(page==='math'||page==='fishing'&&fishingLeft(s)){q=question(s);show(page)}
+      if(page==='math'||page==='fishing'){q=question(s);show(page)}
       break
     case 'buy':{
       const can=cans.includes(k)

@@ -78,7 +78,6 @@ export function buyShip(s){
 }
 const loginPrize=50, answerPrize=5, gamePrize=10, prayerPrize=20, bonusEvery=5
 const hour=60*60*1000, growthTime=2*hour, cropLimit=5
-const fishingLimit=5
 const harvestLimits={apple:3,wood:3}
 export const xpLimit=100
 // Cumulative experience for levels 1–30. The steps grow as the island opens.
@@ -127,7 +126,7 @@ export function newGame(){
   return {
     profile:null,version:1,rangeVersion:4,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'g4a',coins:0,
     xp:0,xpDay:{date:today(),count:0},
-    daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
+    daily:newDay(),cropDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
     pool:{cleared:0,board:null},sand:newSand(),mushroom:newMushroomProgress(),
     active:'dog',residents:['dog'],friends:{dog:member('dog')},
@@ -236,14 +235,11 @@ export function validate(state){
   const cropDay=state.cropDay
   if(!cropDay||Array.isArray(cropDay)||!validDate(cropDay.date)||
     !int(cropDay.count,cropLimit)||cropDay.count+state.daily.count>state.total)throw Error('菜园答题记录不完整')
-  if(!Object.hasOwn(state,'fishingDay'))state.fishingDay={date:today(),count:0}
-  const fishing=state.fishingDay
+  delete state.fishingDay
   // A rewarded catch shares one exercise with the daily quiz. A miss never
   // overlaps a paid answer, and a garden exercise never counts as fishing.
   const nonGarden=state.total-cropDay.count
-  if(!fishing||Array.isArray(fishing)||!validDate(fishing.date)||!int(fishing.count,fishingLimit)||
-    fishing.count+(fishing.date===state.daily.date?0:state.daily.count)>nonGarden||
-    state.daily.count+state.recent.filter(q=>q.miss).length>nonGarden)throw Error('钓鱼记录不完整')
+  if(state.daily.count+state.recent.filter(q=>q.miss).length>nonGarden)throw Error('钓鱼记录不完整')
   if(!Object.hasOwn(state,'blessing'))state.blessing={date:'',surprise:''}
   const blessing=state.blessing
   if(!blessing||Array.isArray(blessing)||(blessing.date!==''&&!validDate(blessing.date))||
@@ -508,16 +504,11 @@ export function question(s){
   currentQuestions.set(s,{q,date:today()})
   return q
 }
-export function fishingLeft(s){
-  currentDay(s)
-  return fishingLimit-s.fishingDay.count
-}
 export function answerFishing(s,q,n){
   const pending=currentQuestions.get(s)
-  if(!pending||pending.q!==q||pending.date!==today()||q.plot!==undefined||q.tried?.length||!fishingLeft(s))return null
+  if(!pending||pending.q!==q||pending.date!==today()||q.plot!==undefined||q.tried?.length)return null
   const caught=recordAnswer(s,q,n,true)
   if(caught===null)return null
-  s.fishingDay.count++
   if(!caught)return {miss:true}
   give(s,'fish')
   return {miss:false,...mathReward(s)}
@@ -562,7 +553,6 @@ function currentDay(s){
   if(s.daily.date!==date)s.daily=newDay(date)
   if(s.xpDay.date!==date)s.xpDay={date,count:0}
   if(s.cropDay.date!==date)s.cropDay={date,count:0}
-  if(s.fishingDay.date!==date)s.fishingDay={date,count:0}
   if(s.mushroomDay.date!==date)s.mushroomDay={date,count:0}
   if(s.harvestToday.date!==date)s.harvestToday=newHarvest(date)
   if(s.blessing.date!==date)s.blessing.surprise=''

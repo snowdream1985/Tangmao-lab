@@ -88,7 +88,6 @@ test('sleeping changes only the light cycle, even after saving, reloading and cr
   assert.deepEqual(saved,s)
   assert.equal(login(saved),0)
   assert.equal(pray(saved),null)
-  assert.equal(saved.fishingDay.count,1)
   assert.equal(saved.cropDay.count,1)
   assert.equal(saved.daily.count,1)
   assert.equal(saved.cooking.end-now,20000)

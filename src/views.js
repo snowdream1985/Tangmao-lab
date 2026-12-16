@@ -2,7 +2,7 @@ import {versionLabel} from './version.js'
 import {nameOf} from './profile.js'
 import {islandTime} from './daylight.js'
 import {icon} from './icons.js'
-import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,levelKeys,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft} from './game.js'
+import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,levelKeys,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus} from './game.js'
 import {readQuestion,expressionText,expressionTokens,operators,questionText,isText} from './math.js'
 
 export const i=icon
@@ -371,7 +371,7 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='guide'){
     title='怎么玩';emblem='map';back='settings'
     const tips=[['math','点宝箱答题，每答对一题都有金币'],['garden','浇水后 2 小时成熟，点一块地答题，答对提前 1 小时，每天 5 题'],['home','点小屋门回家，喂食、换装'],['home','点一下摸摸伙伴，连点两下挑玩具','ball'],['home','饱食低于 40 会饿，低于 10 留在家','satiety'],['home','心情 7 天慢慢降到 0。心情为 0 会在家休息。喂食或陪玩就能恢复','mood'],['home','夜里点床，睡一觉就天亮啦','moon'],['shop','点店门进店，找机器人买东西'],['go:woods','点森林里的绿门，去树屋图书馆'],['go:woods','摇一摇橙色树，每天能捡 3 根木头','wood'],['go:garden','菜园旁的大苹果，每天能摘 3 个'],['kitchen','收菜、挖海鲜，进小屋做饭']]
-    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 5 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
+    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，想钓几次就钓几次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
     read='点门才能进屋哦。点宝箱答题，点地图去探险吧！'
     body='<div class="guide">'+tips.map(([k,t,ico])=>button(k,i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+t)).join('')+'</div>'
   }
@@ -384,10 +384,9 @@ export function fishing(q,s){
   const math='<b'+(isText(q)?' class="word"':shown.length+String(q.done?q.answer:'?').length>9?' class="long"':'')+'>'+shown+(isText(q)?'':' = '+(q.done?q.answer:'?'))+'</b>'
   const bar='<div class="route catch-sum'+(isText(q)?' word':'')+'">'+i('fish')+math+ib('say','speak','再听一遍')+ib('exit','close','回小岛')+'</div>'
   const day=dailyStatus(s)
-  const left=fishingLeft(s)
-  const daily='<div class="fish-daily">'+i('fish')+'还剩 '+left+' / 5<span>'+dailyText(day)+'</span></div>'
+  const daily='<div class="fish-daily">'+i('fish')+dailyText(day)+'</div>'
   const reward=q.reward?.miss?'小鱼游走啦':qty('fish','+1')+(q.reward?.rewarded?coins('+'+q.reward.coins)+(q.reward.bonus?qty('yarn','+1'):''):'')
-  const actions=q.done?'<div class="catch-result">'+reward+(left?big('next','fish','再钓一次','small gold'):big('exit','outside','回小岛','small gold'))+'</div>':
+  const actions=q.done?'<div class="catch-result">'+reward+big('next','fish','再钓一次','small gold')+'</div>':
     q.options.map((n,k)=>button('answer:'+encodeURIComponent(String(n)),'<span>'+n+'</span>','swimmer fish-'+k+((typeof n==='string'&&!/^\d+(\.\d+)?$/.test(n))||String(n).length>3?' wide':'')+(n===q.hint?' ruled-out':q.tried.includes(n)?' miss':''),'小鱼 '+n,q.tried.includes(n)||n===q.hint)).join('')
   const read=q.done?(q.reward.miss?'哎呀，小鱼游走啦！':'答对啦！得到一条小鱼。'):'找一找，哪条小鱼是答案？'+readQuestion(q)
   return {read,html:bar+daily+actions+petHint(s,q)}
