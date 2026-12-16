@@ -5,7 +5,7 @@ import {
   remainingHarvest, gather, names,
   question, answer, cropLeft, cropQuestion, answerCrop, toys, gear, cost, animals, recipes, crops,
   meals, ingredients, resources, homeLimit, cans, food, foodFullness, hungry, canGoOut,
-  playerRank, xpLimit, xpThresholds, xpLeft, addXp, canSkill, useSkill, skillCost, skills,
+  playerRank, xpThresholds, xpLeft, addXp, canSkill, useSkill, skillCost, skills,
   waterAll, hint, dailyStatus, today, login
 } from '../src/game.js'
 
@@ -84,12 +84,11 @@ test('all thirty player levels start at their thresholds, with milestones at 300
   }
 })
 
-test('player XP follows the child across pets, with a separate 100 point budget and a lifetime ceiling',t=>{
+test('player XP follows the child across pets without a daily cap, up to a lifetime ceiling',t=>{
   let now=new Date(2028,1,28,23,59,59).getTime()
   t.mock.method(Date,'now',()=>now)
   const s=newGame()
-  assert.equal(xpLimit,100)
-  assert.equal(xpLeft(s),100)
+  assert.equal(xpLeft(s),3000)
   assert.equal(playerRank(s).level,1)
   for(const n of [0,-1,.5,null,'10',NaN,Infinity])rejected(s,()=>addXp(s,n),0)
   assert.equal(addXp(s,5),5)
@@ -99,26 +98,24 @@ test('player XP follows the child across pets, with a separate 100 point budget 
   assert.equal(playerRank(s).level,2)
   s.coins=animals.cat.price
   assert.ok(adopt(s,'cat'))
-  assert.equal(xpLeft(s),85)
+  assert.equal(xpLeft(s),2985)
   assert.equal(addXp(s,84),84)
-  assert.equal(addXp(s,10),1)
-  assert.deepEqual(s.xpDay,{date:'2028-2-28',count:100})
-  rejected(s,()=>addXp(s,5),0)
-  assert.equal(xpLeft(reload(s)),0)
-  assert.equal(solve(s).coins,5)
-  assert.equal(s.xp,100)
-  now+=1000
-  assert.equal(xpLeft(s),100)
   assert.equal(addXp(s,10),10)
-  assert.deepEqual(s.xpDay,{date:'2028-2-29',count:10})
-  assert.equal(s.xp,110)
+  assert.equal(s.xp,109)
+  assert.equal(addXp(s,100),100)
+  assert.equal(s.xp,209)
+  assert.equal(solve(s).coins,5)
+  assert.equal(s.xp,214)
+  now+=1000
+  assert.equal(addXp(s,10),10)
+  assert.equal(s.xp,224)
+  assert.ok(!Object.hasOwn(s,'xpDay'))
   assert.deepEqual(reload(s),s)
   s.xp=2997
   assert.equal(xpLeft(s),3)
   assert.equal(addXp(s,5),3)
   assert.equal(playerRank(s).level,30)
   assert.equal(addXp(s,5),0)
-  assert.equal(s.xpDay.count,13)
   now+=24*hour
   assert.equal(xpLeft(s),0)
   assert.equal(addXp(s,10),0)
@@ -148,7 +145,7 @@ test('affection is personal, feeding raises fullness and only the player earns X
   assert.deepEqual(reload(s), s)
 })
 
-test('legacy pet XP and early affection convert once without spending the daily allowance', () => {
+test('legacy pet XP and early affection convert once without a daily allowance', () => {
   const s = newGame()
   s.coins = animals.cat.price + animals.bunny.price
   adopt(s, 'cat')
@@ -164,7 +161,7 @@ test('legacy pet XP and early affection convert once without spending the daily 
   const migrated = reload(s)
   assert.equal(migrated.version, 1)
   assert.equal(migrated.xp,90)
-  assert.equal(xpLeft(migrated),100)
+  assert.equal(xpLeft(migrated),2910)
   assert.deepEqual(migrated.bag,s.bag)
   for(const [id,p] of Object.entries(migrated.friends)){
     assert.equal(p.fullness,80)
@@ -188,9 +185,11 @@ test('legacy pet XP and early affection convert once without spending the daily 
   }
   for(const xpDay of [null,[],{},false,{date:'2028-2-30',count:1},{date:today()},
     ...[101,-1,1.5,'1',null].map(count=>({date:today(),count}))]){
-    assert.throws(()=>reload({...migrated,xp:200,xpDay}))
+    const cleaned=reload({...migrated,xp:200,xpDay})
+    assert.ok(!Object.hasOwn(cleaned,'xpDay'))
+    assert.equal(cleaned.xp,200)
   }
-  assert.throws(()=>reload({...migrated,xpDay:{date:today(),count:91}}))
+  assert.ok(!Object.hasOwn(reload({...migrated,xpDay:{date:today(),count:91}}),'xpDay'))
 })
 
 test('the hunger warning, going out and using a skill have distinct thresholds',()=>{

@@ -79,7 +79,6 @@ export function buyShip(s){
 const loginPrize=50, answerPrize=5, gamePrize=10, prayerPrize=20, bonusEvery=5
 const hour=60*60*1000, growthTime=2*hour, cropLimit=5
 const harvestLimits={apple:3,wood:3}
-export const xpLimit=100
 // Cumulative experience for levels 1–30. The steps grow as the island opens.
 export const xpThresholds=[
   0,10,25,45,70,100,140,185,240,300,
@@ -94,14 +93,12 @@ export function playerRank({xp}){
   return {level,xp,base,next,progress:next===null?1:(xp-base)/(next-base),remaining:next===null?0:next-xp}
 }
 export function xpLeft(s){
-  currentDay(s)
-  return Math.min(xpLimit-s.xpDay.count,maxXp-s.xp)
+  return maxXp-s.xp
 }
 export function addXp(s,n){
   if(!Number.isSafeInteger(n)||n<=0)return 0
   const gained=Math.min(n,xpLeft(s))
   s.xp+=gained
-  s.xpDay.count+=gained
   return gained
 }
 export const skillCost=20
@@ -125,7 +122,7 @@ function member(id){return {name:animals[id].name,affection:25,fullness:80,moodU
 export function newGame(){
   return {
     profile:null,version:1,rangeVersion:4,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'g4a',coins:0,
-    xp:0,xpDay:{date:today(),count:0},
+    xp:0,
     daily:newDay(),cropDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
     pool:{cleared:0,board:null},sand:newSand(),mushroom:newMushroomProgress(),
@@ -215,9 +212,8 @@ export function validate(state){
   if(!Object.hasOwn(state,'xp')){
     state.xp=Math.min(maxXp,pets.reduce((sum,p)=>sum+(p.xp??Math.max(0,p.affection-25)),0))
   }
-  if(!Object.hasOwn(state,'xpDay'))state.xpDay={date:today(),count:0}
-  if(!int(state.xp,maxXp)||!state.xpDay||Array.isArray(state.xpDay)||!validDate(state.xpDay.date)||
-    !int(state.xpDay.count,Math.min(xpLimit,state.xp)))throw Error('小岛主的经验记录不完整')
+  delete state.xpDay
+  if(!int(state.xp,maxXp))throw Error('小岛主的经验记录不完整')
   for(const pet of pets){
     delete pet.xp
     if(!Object.hasOwn(pet,'fullness'))pet.fullness=80
@@ -551,7 +547,6 @@ export function hint(s,q){
 function currentDay(s){
   const date=today()
   if(s.daily.date!==date)s.daily=newDay(date)
-  if(s.xpDay.date!==date)s.xpDay={date,count:0}
   if(s.cropDay.date!==date)s.cropDay={date,count:0}
   if(s.mushroomDay.date!==date)s.mushroomDay={date,count:0}
   if(s.harvestToday.date!==date)s.harvestToday=newHarvest(date)
@@ -634,6 +629,7 @@ export function answer(s,q,n){
   return mathReward(s)
 }
 function mathReward(s){
+  currentDay(s)
   s.daily.count++
   const bonus=s.daily.count%bonusEvery===0
   if(bonus)give(s,'yarn')

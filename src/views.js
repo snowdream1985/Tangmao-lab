@@ -2,7 +2,7 @@ import {versionLabel} from './version.js'
 import {nameOf} from './profile.js'
 import {islandTime} from './daylight.js'
 import {icon} from './icons.js'
-import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,levelKeys,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus} from './game.js'
+import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,levelKeys,today,playerRank,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus} from './game.js'
 import {readQuestion,expressionText,expressionTokens,operators,questionText,isText} from './math.js'
 
 export const i=icon
@@ -54,7 +54,7 @@ function milestones(s){
     const known=r.level>=n&&(n!==20||s.mushroom.invitation)
     return button(go,'<span class="skill-icon">'+i(ico)+'</span><span class="skill-detail"><b>'+n+' 级 · '+title+'</b><span>'+where+'</span></span><span class="skill-state">'+i(known?'check':'lock')+xpThresholds[n-1]+' 经验</span>'+i('map'),'skill-row '+(known?'learned':''))
   })
-  return head+'<div class="skills">'+list.join('')+'</div><div class="details">今天的经验 '+s.xpDay.count+' / '+xpLimit+'<br>答题 +5　喂食 +10　小游戏 +10　玩具 +5～10</div>'+row(big('skills','paw','伙伴本领','small gold'))
+  return head+'<div class="skills">'+list.join('')+'</div><div class="details">答题 +5　喂食 +10　小游戏 +10　玩具 +5～10<br>经验没有每日上限，升级会解锁新地区。</div>'+row(big('skills','paw','伙伴本领','small gold'))
 }
 function petHint(s,q){
   if(!s||q.done||q.hint!=null||q.tried.length||!canSkill(s,'cat'))return ''

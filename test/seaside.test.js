@@ -294,18 +294,18 @@ test('wrong matches, unfinished boards, stale frontier references and duplicate 
   assert.deepEqual(reload(s),s)
 })
 
-test('thirty first clears respect the XP cap while affection and yarn continue',()=>{
+test('thirty first clears keep paying XP while affection and yarn continue',()=>{
   let s=newGame()
   for(let level=1;level<=30;level++){
     s.pool.board=createBoard(level,level%2?first:last)
     const beforeYarn=s.bag.yarn, beforeLove=s.friends.dog.affection
     const yarn=(beforeLove%10)+3>=10
     const board=finish(s.pool.board)
-    assert.deepEqual(clearPool(s,board),{coins:10,xp:level<=10?10:0,yarn})
+    assert.deepEqual(clearPool(s,board),{coins:10,xp:10,yarn})
     assert.equal(s.bag.yarn,beforeYarn+Number(yarn))
     assert.deepEqual(s.pool,{cleared:level,board:null})
     assert.equal(s.friends.dog.played,level)
-    assert.equal(s.xp,Math.min(100,10*level))
+    assert.equal(s.xp,10*level)
     assert.equal(s.friends.dog.affection,beforeLove+3)
     unchanged(s,()=>clearPool(s,board))
     s=reload(s)
@@ -313,8 +313,9 @@ test('thirty first clears respect the XP cap while affection and yarn continue',
   assert.equal(s.coins,300)
   assert.equal(s.bag.yarn,10)
   assert.equal(s.daily.count,0)
-  assert.deepEqual(clearPool(s,finish(createBoard(30))),{coins:10,xp:0,yarn:false})
+  assert.deepEqual(clearPool(s,finish(createBoard(30))),{coins:10,xp:10,yarn:false})
   assert.equal(s.coins,310)
+  assert.equal(s.xp,310)
   assert.deepEqual(reload(s),s)
 })
 
@@ -485,7 +486,7 @@ test('replays and completed digs keep paying without a daily coin maximum',()=>{
   assert.deepEqual(reload(s),s)
 })
 
-test('replays keep paying coins while the XP cap clips only experience',()=>{
+test('replays keep paying coins and experience without a daily XP cap',()=>{
   const s=newGame()
   for(let i=0;i<5;i++)digRound(s)
   s.pool.board=createBoard(1,first)
@@ -493,10 +494,10 @@ test('replays keep paying coins while the XP cap clips only experience',()=>{
   for(let i=0;i<7;i++)solve(s)
   assert.equal(s.xp,95)
   const replay=finish(createBoard(1,first))
-  assert.deepEqual(clearPool(s,replay),{coins:10,xp:5,yarn:false})
+  assert.deepEqual(clearPool(s,replay),{coins:10,xp:10,yarn:false})
   unchanged(s,()=>clearPool(s,replay))
-  assert.equal(digRound(s).xp,0)
-  assert.equal(s.xpDay.count,100)
+  assert.equal(digRound(s).xp,10)
+  assert.equal(s.xp,115)
   assert.equal(s.coins,115)
   assert.deepEqual(reload(s),s)
 })
