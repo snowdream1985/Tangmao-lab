@@ -1,5 +1,5 @@
 import {normalizeProfile} from './profile.js'
-import {nextQuestion} from './math.js'
+import {nextQuestion,valueOf,operators} from './math.js'
 import {mushroomLevels} from './mushroom.js'
 import {validBoard,validLegacyBoard,linkLevels,isCleared,findPair} from './link.js'
 
@@ -64,7 +64,8 @@ export const cost={
   dogCan:10,catCan:10,bunnyCan:10,foxCan:12,parrotCan:12,penguinCan:12,
   ball:260,duck:280,frisbee:300,scarf:950,flower:975,bow:1000,cape:1025,bee:1050
 }
-export const levels={plus:'10 以内加法','10':'10 以内加减','20':'20 以内加减','50':'50 以内加减','100':'100 以内加减'}
+export const levels={big:'万以内加减',mul:'三位数乘两位数',div:'两位数除法',decimal:'小数加减',mixed:'四则混合'}
+export const levelKeys=Object.keys(levels)
 export const rewardLimits=[5,10,15]
 export const poolHintPrice=50
 export const invitationCost=10
@@ -125,7 +126,7 @@ export function useSkill(s,id,now=Date.now()){
 function member(id){return {name:animals[id].name,affection:25,fullness:80,moodUntil:Date.now()+fullMoodTime,outfit:'none',fed:0,played:0}}
 export function newGame(){
   return {
-    profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',coins:0,
+    profile:null,version:1,rangeVersion:3,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'mul',coins:0,
     xp:0,xpDay:{date:today(),count:0},
     limit:defaultLimit,daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
@@ -159,7 +160,18 @@ function validDaily(daily,total){
 }
 export function validate(state){
   const has=(dict,k)=>typeof k==='string'&&Object.hasOwn(dict,k)
-  const expression=q=>int(q?.a,100)&&int(q?.b,100)&&['+','-'].includes(q.op)&&int(q.op==='+'?q.a+q.b:q.a-q.b,100)
+  // Older saves used the 10/20/50/100 difficulty keys. Move them onto the
+  // grade-4 curriculum before the level is checked.
+  if(state&&state.version===1&&state.rangeVersion!==3){
+    const legacy={plus:'big','10':'big','20':'big','50':'mul','100':'mul'}
+    if(Object.hasOwn(legacy,state.level))state.level=legacy[state.level]
+    state.rangeVersion=3
+  }
+  const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000000&&
+    Math.abs(v*100-Math.round(v*100))<1e-6
+  const expression=q=>!!q&&operators.includes(q.op)&&number(q.a)&&number(q.b)&&
+    (q.c===undefined||operators.includes(q.op2)&&number(q.c))
+  const record=q=>expression(q)&&number(q.answer)&&q.answer===valueOf(q)
   if(!state||state.version!==1||!has(levels,state.level)||!has(animals,state.active)||
     typeof state.sound!=='boolean'||typeof state.music!=='boolean'||typeof state.today!=='string'||
     !['coins','total','first','harvests','rounds'].every(k=>int(state[k]))||
@@ -180,7 +192,7 @@ export function validate(state){
     !state.taken.every(k=>['leaf','wood','shell'].includes(k))||
     state.first>state.total||(state.last!==null&&!expression(state.last))||
     !Array.isArray(state.recent)||state.recent.length>10||state.recent.length>state.total||
-    !state.recent.every(q=>expression(q)&&q.answer===(q.op==='+'?q.a+q.b:q.a-q.b)&&typeof q.ok==='boolean'&&
+    !state.recent.every(q=>record(q)&&typeof q.ok==='boolean'&&
       (!Object.hasOwn(q,'miss')||typeof q.miss==='boolean'&&!(q.miss&&q.ok))))throw Error('存档不完整')
   const firstInHistory=state.recent.filter(q=>q.ok).length
   if(firstInHistory>state.first||state.recent.length-firstInHistory>state.total-state.first)throw Error('练习记录不完整')
@@ -209,10 +221,6 @@ export function validate(state){
     delete pet.xp
     if(!Object.hasOwn(pet,'fullness'))pet.fullness=80
     if(!Object.hasOwn(pet,'moodUntil'))pet.moodUntil=Date.now()+fullMoodTime
-  }
-  if(state.rangeVersion!==2){
-    if(state.level==='20')state.level='50'
-    state.rangeVersion=2
   }
   if(!Object.hasOwn(state,'daily'))state.daily=newDay()
   else if(!Object.hasOwn(state.daily,'math')){
@@ -617,7 +625,7 @@ function recordAnswer(s,q,n,singleTry=false){
   q.done=true;s.total++
   const ok=!q.tried.length
   if(ok)s.first++
-  s.last={a:q.a,b:q.b,op:q.op}
+  s.last=q.c===undefined?{a:q.a,b:q.b,op:q.op}:{a:q.a,b:q.b,op:q.op,c:q.c,op2:q.op2}
   const record={...s.last,answer:q.answer,ok}
   if(miss)record.miss=true
   else addXp(s,5)

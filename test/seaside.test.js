@@ -90,7 +90,7 @@ test('the original version-1 saves migrate XP, daily limits, difficulty and mini
   const s=reload(old)
   assert.equal(s.xp,16)
   assert.equal(s.friends.dog.fullness,80)
-  assert.equal(s.level,'50')
+  assert.equal(s.level,'big')
   assert.equal(s.limit,10)
   assert.deepEqual(s.daily,{date:today(),count:0,login:0,math:0,games:0,freeHint:true})
   assert.deepEqual(s.pool,{cleared:0,board:null})

@@ -1029,7 +1029,7 @@ function run(value,confirmed=false){
         const btn=dialog.querySelector('[data-act="answer:'+k+'"]')
         btn.disabled=true;btn.classList.add('oops')
         $('#quiz-feedback').textContent='再试一次'
-        say(q.a+q.b<=20||q.a<=20&&q.op==='-'?'没关系，点点水果，数一数。':'再试一次，你可以的。')
+        say(q.c===undefined&&(q.op==='+'||q.op==='-')&&Number.isInteger(q.a)&&Number.isInteger(q.b)&&q.a<=20&&q.b<=20?'没关系，点点水果，数一数。':'再试一次，你可以的。')
       }
       break
     }

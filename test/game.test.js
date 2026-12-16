@@ -540,15 +540,15 @@ test('entering the island grants 50 coins once per local day, independent of the
 
 test('the first ten completions earn 50 coins, with yarn on the fifth and tenth', () => {
   let s = newGame()
-  assert.equal(s.level, '50')
+  assert.equal(s.level, 'mul')
   assert.deepEqual(s.daily, freshDay())
   assert.deepEqual(dailyStatus(s), {used:0,limit:10,left:10,maximum:50,login:0,math:0,games:0,total:0,freeHint:true})
-  s.level = 'plus'
+  s.level = 'big'
   const recent = []
   for (let i = 1; i <= 12; i++) {
     const q = question(s)
-    assert.equal(q.op, '+')
-    assert.ok(q.answer <= 10)
+    assert.ok(q.op === '+' || q.op === '-')
+    assert.ok(q.answer <= 10000)
     if (i === 5) assert.equal(answer(s, q, q.options.find(n => n !== q.answer)), false)
     const rewarded = i <= 10, bonus = rewarded && i % 5 === 0
     assert.deepEqual(answer(s, q, q.answer), {bonus, coins: rewarded ? 5 : 0, rewarded})
@@ -573,7 +573,7 @@ function solve(s) {
 test('changing difficulty and switching pets never starts another reward allowance', () => {
   const s = newGame()
   s.limit = 5
-  const levels = ['10','20','plus','50','100']
+  const levels = ['big','mul','div','decimal','mixed']
   for (const level of levels) {
     s.level = level
     assert.ok(solve(s).rewarded)
@@ -768,15 +768,38 @@ test('invalid reward settings and malformed daily counters are rejected on impor
 
 test('switching to an easier level keeps previously completed harder problems', () => {
   const s = newGame()
-  s.level = '100'
-  const q = {a: 100, b: 28, op: '-', answer: 72, options: [72, 73, 82], tried: [], done: false}
-  assert.ok(answer(s, q, 72))
-  s.level = 'plus'
+  s.level = 'mul'
+  const q = {a: 236, b: 47, op: '×', answer: 11092, options: [11092, 11093, 11102], tried: [], done: false}
+  assert.ok(answer(s, q, 11092))
+  s.level = 'big'
   const restored = reload(s)
-  assert.equal(restored.recent[0].answer, 72)
+  assert.equal(restored.recent[0].answer, 11092)
   const next = question(restored)
-  assert.equal(next.op, '+')
-  assert.ok(next.answer <= 10)
+  assert.ok(next.op === '+' || next.op === '-')
+  assert.ok(next.answer <= 10000)
+})
+
+test('old difficulty keys move onto the grade-4 curriculum', () => {
+  for (const [old, next] of Object.entries({plus:'big','10':'big','20':'big','50':'mul','100':'mul'})) {
+    const s = newGame()
+    s.level = old
+    s.rangeVersion = 2
+    const restored = reload(s)
+    assert.equal(restored.level, next)
+    assert.equal(restored.rangeVersion, 3)
+  }
+})
+
+test('every grade-4 level records a replayable question through a save round trip', () => {
+  for (const level of ['big', 'mul', 'div', 'decimal', 'mixed']) {
+    const s = newGame()
+    s.level = level
+    const q = question(s)
+    assert.ok(answer(s, q, q.answer))
+    const restored = reload(s)
+    assert.equal(restored.level, level)
+    assert.deepEqual(restored.recent[0], {...s.last, answer:q.answer, ok:true})
+  }
 })
 
 test('adoption charges once and each pet remembers its name, food, clothing and affection', () => {
@@ -1057,14 +1080,13 @@ test('one correct garden answer saves exactly an hour on one plot and records th
   let now=Date.now()
   t.mock.method(Date,'now',()=>now)
   const s=growingGarden()
-  s.level='plus'
+  s.level='big'
   const before=structuredClone(s)
   const q=cropQuestion(s,1)
   assert.equal(q.plot,1)
   assert.equal(q.crop,'berry')
   assert.equal(q.cropEnd,now+2*hour)
-  assert.equal(q.op,'+')
-  assert.ok(q.a+q.b<=10)
+  assert.ok(q.op==='+'||q.op==='-')
   rejected(s,()=>answer(s,q,q.answer),null)
   rejected(s,()=>answerCrop(s,q,-1),null)
   const wrong=q.options.find(n=>n!==q.answer)
