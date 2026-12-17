@@ -414,8 +414,11 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     camera.position.set(focusX,sin*distance,cos*distance+focusZ)
     camera.lookAt(focusX,0,focusZ);camera.updateMatrixWorld()
   }
+  let pixelRatio
   function resize(){
-    W=canvas.clientWidth;H=canvas.clientHeight
+    const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1
+    if(!w||!h||(w===W&&h===H&&dpr===pixelRatio))return
+    W=w;H=h;pixelRatio=dpr
     aspect=W/H
     ww=clamp(11.91*aspect,aspect<1?14:17.75,21.5)
     if(aspect<1)ww=13.55+aspect*3.3
@@ -423,7 +426,7 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     homeWidth=ww;hh=ww/aspect
     Object.assign(camera,{left:-ww/2,right:ww/2,top:hh/2,bottom:-hh/2})
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1,Math.sqrt(2650000/W/H)))
+    renderer.setPixelRatio(Math.min(2,dpr,Math.sqrt(2650000/W/H)))
     renderer.setSize(W,H,false)
     cameraPose()
   }
@@ -489,7 +492,12 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
   // Touch browsers synthesize a click after pointerup. Open on that click so
   // it cannot land again on a freshly opened panel or its backdrop.
   canvas.addEventListener('click',input)
-  window.addEventListener('resize',resize);resize()
+  // On iPad, the final canvas height can settle after the window resize event.
+  const sizeObserver=new ResizeObserver(resize)
+  sizeObserver.observe(canvas)
+  window.addEventListener('resize',resize)
+  window.addEventListener('pageshow',resize)
+  resize()
   function celebrate(){happyUntil=elapsed+1.55;inside?.cheer()}
   function startPlay(options){
     if(play)return
