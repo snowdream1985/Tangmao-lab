@@ -64,7 +64,7 @@ export const cost={
   dogCan:10,catCan:10,bunnyCan:10,foxCan:12,parrotCan:12,penguinCan:12,
   ball:260,duck:280,frisbee:300,scarf:950,flower:975,bow:1000,cape:1025,bee:1050
 }
-export const levels={g1a:'一年级上',g1b:'一年级下',g2a:'二年级上',g2b:'二年级下',g3a:'三年级上',g3b:'三年级下',g4a:'四年级上'}
+export const levels={g1a:'一年级上',g1b:'一年级下',g2a:'二年级上',g2b:'二年级下',g3a:'三年级上',g3b:'三年级下',g4a:'四年级上',g4b:'四年级下',g5a:'五年级上',g5b:'五年级下',g6a:'六年级上',g6b:'六年级下'}
 export const levelKeys=Object.keys(levels)
 export const poolHintPrice=50
 export const invitationCost=10

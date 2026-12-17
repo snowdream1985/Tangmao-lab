@@ -571,10 +571,10 @@ function solve(s) {
 
 test('changing difficulty and switching pets never resets unlimited rewards', () => {
   const s = newGame()
-  const levels = ['g1a','g1b','g2a','g2b','g3a','g3b','g4a']
+  const levels = ['g1a','g1b','g2a','g2b','g3a','g3b','g4a','g4b','g5a','g5b','g6a','g6b']
   for (const [i,level] of levels.entries()) {
     s.level = level
-    assert.deepEqual(solve(s), {coins:5,bonus:i===4,rewarded:true})
+    assert.deepEqual(solve(s), {coins:5,bonus:i===4||i===9,rewarded:true})
   }
   s.coins = animals.cat.price
   assert.ok(adopt(s,'cat'))
@@ -583,11 +583,11 @@ test('changing difficulty and switching pets never resets unlimited rewards', ()
     restored.level = level
     assert.equal(solve(restored).coins,5)
   }
-  assert.equal(restored.total,14)
-  assert.equal(restored.first,14)
-  assert.equal(restored.coins,35)
-  assert.equal(restored.bag.yarn,3)
-  assert.deepEqual(dailyStatus(restored),{used:14,login:0,math:70,games:0,total:70,freeHint:true})
+  assert.equal(restored.total,24)
+  assert.equal(restored.first,24)
+  assert.equal(restored.coins,60)
+  assert.equal(restored.bag.yarn,5)
+  assert.deepEqual(dailyStatus(restored),{used:24,login:0,math:120,games:0,total:120,freeHint:true})
 })
 
 test('practice after many answers keeps statistics and never accelerates crops', t => {
@@ -734,7 +734,7 @@ test('switching to an easier level keeps previously completed harder problems', 
   assert.ok(next.prompt !== undefined || ['+','-','×','÷'].includes(next.op))
 })
 
-test('old difficulty keys move onto the grade 1–4 curriculum', () => {
+test('old difficulty keys move onto the grade 1–6 curriculum', () => {
   for (const old of ['plus','10','20','50','100','big','mul','div','decimal','mixed']) {
     const s = newGame()
     s.level = old
@@ -746,7 +746,7 @@ test('old difficulty keys move onto the grade 1–4 curriculum', () => {
 })
 
 test('every semester level records a replayable question through a save round trip', () => {
-  for (const level of ['g1a','g1b','g2a','g2b','g3a','g3b','g4a']) {
+  for (const level of ['g1a','g1b','g2a','g2b','g3a','g3b','g4a','g4b','g5a','g5b','g6a','g6b']) {
     const s = newGame()
     s.level = level
     const q = question(s)

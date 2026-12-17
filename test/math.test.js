@@ -6,7 +6,7 @@ function seeded(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
 
-const levels = ['g1a', 'g1b', 'g2a', 'g2b', 'g3a', 'g3b', 'g4a']
+const levels = ['g1a', 'g1b', 'g2a', 'g2b', 'g3a', 'g3b', 'g4a', 'g4b', 'g5a', 'g5b', 'g6a', 'g6b']
 
 function check(q) {
   assert.ok(q && Array.isArray(q.options), 'question and options')
@@ -65,6 +65,11 @@ test('the semester banks follow the requested grade order', () => {
   assert.ok(prompts.g3a.some(q => q.prompt && /秒|周长|吨/.test(q.prompt)))
   assert.ok(prompts.g3b.some(q => q.prompt && /面积|年|方向|角/.test(q.prompt)))
   assert.ok(prompts.g4a.some(q => q.prompt && /万|公顷|梯形|统计/.test(q.prompt)))
+  assert.ok(prompts.g4b.some(q => q.prompt && /小数|三角形|鸡兔|平均|运算/.test(q.prompt)))
+  assert.ok(prompts.g5a.some(q => q.prompt && /小数|方程|面积|植树|数对|可能/.test(q.prompt)))
+  assert.ok(prompts.g5b.some(q => q.prompt && /分数|体积|表面积|次品|旋转/.test(q.prompt)))
+  assert.ok(prompts.g6a.some(q => q.prompt && /分数|圆|百分数|比|方向/.test(q.prompt)))
+  assert.ok(prompts.g6b.some(q => q.prompt && /负数|折|圆柱|圆锥|比例|抽屉|球/.test(q.prompt)))
 })
 
 test('speech uses natural Chinese numbers for arithmetic questions', () => {
